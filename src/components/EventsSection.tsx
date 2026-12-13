@@ -3,18 +3,24 @@
 import { motion } from "framer-motion";
 import { CalendarDays, Expand, Play } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { PortfolioCategory, PortfolioItem } from "@/lib/types";
+import type {
+  PortfolioCategory,
+  PortfolioItem,
+  SectionContentConfig,
+} from "@/lib/types";
 import { ImageLightbox, VideoLightbox } from "./Lightboxes";
 
 interface EventsSectionProps {
   items: PortfolioItem[];
   categories: PortfolioCategory[];
+  content: SectionContentConfig;
   onBookService: (service: string) => void;
 }
 
 export function EventsSection({
   items,
   categories,
+  content,
   onBookService,
 }: EventsSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
@@ -29,7 +35,7 @@ export function EventsSection({
   }, [categories, items]);
 
   const filtered = useMemo(() => {
-    return items.filter((item) => {
+    const list = items.filter((item) => {
       const catOk =
         selectedCategory === "All" || item.category === selectedCategory;
       const mediaOk =
@@ -38,6 +44,9 @@ export function EventsSection({
         (mediaFilter === "video" && item.media_type !== "photo");
       return catOk && mediaOk;
     });
+    return selectedCategory === "All" && mediaFilter === "all"
+      ? list.slice(0, 12)
+      : list;
   }, [items, selectedCategory, mediaFilter]);
 
   const photoItems = useMemo(
@@ -48,7 +57,7 @@ export function EventsSection({
   return (
     <section
       id="event-coverage"
-      className="relative border-t border-[#C9A44C]/15 bg-[#0B0B0B] py-24 xl:pl-56"
+      className="relative border-t border-[#C9A44C]/15 bg-[#0B0B0B] py-24 xl:pl-60"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <motion.div
@@ -61,13 +70,13 @@ export function EventsSection({
           <div>
             <div className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.26em] text-[#C9A44C]">
               <CalendarDays className="h-3.5 w-3.5" />
-              <span>05 • Live Events, Corporates, Concerts & Celebrations</span>
+              <span>05 • Live Events, Brand Launches & Celebrations</span>
             </div>
             <h2 className="font-serif text-4xl font-bold tracking-wide text-[#F5F2EA] sm:text-5xl lg:text-6xl">
-              EVERY EVENT HAS A STORY. LET US CAPTURE YOURS.
+              {content.events_title || "EVENTS & CELEBRATIONS"}
             </h2>
             <p className="mt-2 font-serif text-xl italic text-[#E8D6A3]">
-              Photography & Cinematography Across Every Milestone & Stage.
+              {content.events_subtitle}
             </p>
           </div>
 
@@ -80,7 +89,7 @@ export function EventsSection({
           </button>
         </motion.div>
 
-        {/* Photo vs Video Toggle + 10 Event Categories */}
+        {/* Photo vs Video Toggle + 9 Requested Event Categories */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">
             {filterNames.map((cat) => (
@@ -120,8 +129,8 @@ export function EventsSection({
         {/* Gallery */}
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-[#C9A44C]/20 bg-[#171717]/70 p-10 text-center text-sm text-[#F5F2EA]/70">
-            No {mediaFilter === "video" ? "event videos" : "items"} in this filter yet.
-            Add or import media anytime in the Admin Dashboard.
+            No {mediaFilter === "video" ? "event videos" : "items"} in this category
+            yet. Upload or assign photos in the Admin Dashboard.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -134,7 +143,7 @@ export function EventsSection({
                   initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.1 }}
-                  transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.25) }}
+                  transition={{ duration: 0.45, delay: Math.min(idx * 0.04, 0.25) }}
                   onClick={() => {
                     if (isVideo) setActiveVideo(item);
                     else if (photoIdx !== -1) setLightboxIndex(photoIdx);

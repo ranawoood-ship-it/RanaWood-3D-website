@@ -4,6 +4,7 @@ import { getAdminSession } from "@/lib/auth";
 import {
   getDashboardStats,
   getSiteSettings,
+  listAdminUsers,
   listBookings,
   listEmailLogs,
   listFeedback,
@@ -31,6 +32,7 @@ export default async function AdminPage() {
       initialBookings={listBookings()}
       initialFeedback={listFeedback(false)}
       initialEmailLogs={listEmailLogs(30)}
+      initialAdminUsers={session.role === "SUPER_ADMIN" ? listAdminUsers() : []}
     />
   );
 }

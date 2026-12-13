@@ -40,14 +40,15 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
     const res = db
       .prepare(`
-        INSERT INTO feedback (customer_name, rating, service_category, message, status, featured, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 'pending', 0, ?, ?)
+        INSERT INTO feedback (customer_name, rating, service_category, message, client_photo_url, status, featured, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, 'pending', 0, ?, ?)
       `)
       .run(
         validated.data.customer_name,
         validated.data.rating,
         validated.data.service_category,
         validated.data.message,
+        validated.data.client_photo_url,
         now,
         now
       );

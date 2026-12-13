@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CheckCircle2, MessageCircle, Send, ShieldCheck } from "lucide-react";
+import { Award, CheckCircle2, MessageCircle, Send, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Booking, SiteSettings } from "@/lib/types";
 import { ALLOWED_SERVICES } from "@/lib/validation";
@@ -26,7 +26,7 @@ export function BookingSection({
   const [additionalRequirements, setAdditionalRequirements] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
 
-  // Lightweight deterministic anti-spam math verification
+  // Deterministic anti-spam math verification
   const [challenge, setChallenge] = useState({ a: 4, b: 3 });
   const [humanAnswer, setHumanAnswer] = useState("");
 
@@ -118,7 +118,7 @@ export function BookingSection({
   return (
     <section
       id="booking"
-      className="relative border-t border-[#C9A44C]/15 bg-[#111111] py-24 xl:pl-56"
+      className="relative border-t border-[#C9A44C]/15 bg-[#111111] py-24 xl:pl-60"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-8">
         <motion.div
@@ -126,18 +126,25 @@ export function BookingSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.65 }}
-          className="mb-12 text-center"
+          className="mb-10 text-center"
         >
           <span className="text-xs font-semibold uppercase tracking-[0.26em] text-[#C9A44C]">
             Reserve Your Dates
           </span>
           <h2 className="mt-3 font-serif text-4xl font-bold tracking-wide text-[#F5F2EA] sm:text-5xl">
-            LET&apos;S CREATE SOMETHING UNFORGETTABLE.
+            LET&apos;S CREATE SOMETHING EXTRAORDINARY
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-[#F5F2EA]/75 sm:text-base">
-            Tell us about your event and let our creative team bring your vision to
-            life.
+            Tell us about your vision. We&apos;ll bring it to life.
           </p>
+
+          <div className="mx-auto mt-5 inline-flex items-center gap-2 rounded-full border border-[#C9A44C]/40 bg-[#171717] px-5 py-2 text-xs font-medium text-[#E8D6A3]">
+            <Award className="h-4 w-4 shrink-0 text-[#C9A44C]" />
+            <span>
+              FLEXIBLE PRICING – Every project is unique. Contact us for a customized
+              quotation.
+            </span>
+          </div>
         </motion.div>
 
         {confirmedBooking ? (
@@ -235,7 +242,7 @@ export function BookingSection({
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#E8D6A3]">
-                  Mobile Number *
+                  Phone Number *
                 </label>
                 <input
                   type="tel"
@@ -263,7 +270,7 @@ export function BookingSection({
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#E8D6A3]">
-                  Type of Service *
+                  Event Type / Service Required *
                 </label>
                 <select
                   required
@@ -306,24 +313,9 @@ export function BookingSection({
                 />
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#E8D6A3]">
-                  Event Description *
-                </label>
-                <textarea
-                  required
-                  rows={4}
-                  minLength={10}
-                  value={eventDescription}
-                  onChange={(e) => setEventDescription(e.target.value)}
-                  placeholder="Share ceremony schedule, deliverables, brand moodboard, or film vision..."
-                  className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-4 py-3 text-sm text-[#F5F2EA] outline-none transition focus:border-[#C9A44C]"
-                />
-              </div>
-
               <div>
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#E8D6A3]">
-                  Estimated Budget (Optional)
+                  Budget Range (Optional)
                 </label>
                 <input
                   type="text"
@@ -343,6 +335,21 @@ export function BookingSection({
                   value={additionalRequirements}
                   onChange={(e) => setAdditionalRequirements(e.target.value)}
                   placeholder="Drone, multi-cam, same-day edit, etc."
+                  className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-4 py-3 text-sm text-[#F5F2EA] outline-none transition focus:border-[#C9A44C]"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#E8D6A3]">
+                  Project Description *
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  minLength={10}
+                  value={eventDescription}
+                  onChange={(e) => setEventDescription(e.target.value)}
+                  placeholder="Share ceremony schedule, deliverables, brand moodboard, or film vision..."
                   className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-4 py-3 text-sm text-[#F5F2EA] outline-none transition focus:border-[#C9A44C]"
                 />
               </div>
@@ -395,7 +402,7 @@ export function BookingSection({
                 className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#C9A44C] via-[#E8D6A3] to-[#C9A44C] px-9 py-4 text-xs font-bold uppercase tracking-[0.2em] text-[#0B0B0B] shadow-[0_0_28px_rgba(201,164,76,0.35)] transition hover:scale-[1.02] disabled:opacity-60 sm:w-auto"
               >
                 <Send className="h-4 w-4" />
-                {submitting ? "DISPATCHING REQUEST..." : "SEND BOOKING REQUEST"}
+                {submitting ? "DISPATCHING REQUEST..." : "REQUEST A BOOKING"}
               </button>
             </div>
           </form>

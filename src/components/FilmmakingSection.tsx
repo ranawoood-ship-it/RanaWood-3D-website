@@ -3,19 +3,25 @@
 import { motion } from "framer-motion";
 import { Clapperboard, ExternalLink, Play } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { PortfolioCategory, PortfolioItem } from "@/lib/types";
+import type {
+  PortfolioCategory,
+  PortfolioItem,
+  SectionContentConfig,
+} from "@/lib/types";
 import { VideoLightbox } from "./Lightboxes";
 import { InstagramIcon } from "./SocialIcons";
 
 interface FilmmakingSectionProps {
   items: PortfolioItem[];
   categories: PortfolioCategory[];
+  content: SectionContentConfig;
   onBookService: (service: string) => void;
 }
 
 export function FilmmakingSection({
   items,
   categories,
+  content,
   onBookService,
 }: FilmmakingSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
@@ -38,7 +44,7 @@ export function FilmmakingSection({
   return (
     <section
       id="filmmaking"
-      className="relative border-t border-[#C9A44C]/15 bg-[#111111] py-24 xl:pl-56"
+      className="relative border-t border-[#C9A44C]/15 bg-[#111111] py-24 xl:pl-60"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <motion.div
@@ -54,16 +60,16 @@ export function FilmmakingSection({
               <span>04 • Cinema, Documentaries & Vertical Reels</span>
             </div>
             <h2 className="font-serif text-4xl font-bold tracking-wide text-[#F5F2EA] sm:text-5xl lg:text-6xl">
-              WE DON&apos;T JUST SHOOT VIDEOS. WE TELL STORIES.
+              {content.filmmaking_title || "FILM MAKING & DOCUMENTARY"}
             </h2>
             <p className="mt-2 font-serif text-xl italic text-[#E8D6A3]">
-              Short Films, Documentaries, Brand Cinema & High-Impact Reels.
+              {content.filmmaking_subtitle}
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => onBookService("Filmmaking")}
+            onClick={() => onBookService("Film Making")}
             className="self-start rounded-full border border-[#C9A44C]/55 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#E8D6A3] transition hover:bg-[#C9A44C] hover:text-[#0B0B0B] lg:self-auto"
           >
             Commission a Film
@@ -134,7 +140,7 @@ export function FilmmakingSection({
                       </p>
                     </div>
                     <div className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C9A44C]">
-                      Watch Film →
+                      Watch Film in Fullscreen →
                     </div>
                   </div>
                 </motion.article>

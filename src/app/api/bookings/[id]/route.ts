@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { sanitizeMultiline } from "@/lib/validation";
 
-const VALID_STATUSES = new Set(["new", "pending", "confirmed", "rejected"]);
+const VALID_STATUSES = new Set(["new", "contacted", "confirmed", "completed", "cancelled"]);
 
 export async function PATCH(
   req: Request,

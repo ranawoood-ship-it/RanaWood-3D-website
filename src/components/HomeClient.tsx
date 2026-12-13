@@ -18,6 +18,7 @@ import { Header } from "./Header";
 import { HeroSection } from "./HeroSection";
 import { LeftSectionNav } from "./LeftSectionNav";
 import { LuxuryLoader } from "./LuxuryLoader";
+import { OwnerSection } from "./OwnerSection";
 import { PricingSection } from "./PricingSection";
 import { ProductSection } from "./ProductSection";
 import { SocialMediaSection } from "./SocialMediaSection";
@@ -54,6 +55,7 @@ export function HomeClient({
   const productItems = portfolio.filter((p) => p.section === "product");
   const weddingItems = portfolio.filter((p) => p.section === "wedding");
   const preWeddingItems = portfolio.filter((p) => p.section === "pre_wedding");
+  const socialCreativeItems = portfolio.filter((p) => p.section === "social");
   const filmmakingItems = portfolio.filter((p) => p.section === "filmmaking");
   const eventItems = portfolio.filter((p) => p.section === "events");
 
@@ -77,26 +79,32 @@ export function HomeClient({
         <ProductSection
           items={productItems}
           categories={productCategories}
+          content={settings.section_content}
           onBookService={scrollToBooking}
         />
         <WeddingSection
           weddingItems={weddingItems}
           preWeddingItems={preWeddingItems}
+          content={settings.section_content}
           onBookService={scrollToBooking}
         />
         <SocialMediaSection
           clients={socialClients}
+          creatives={socialCreativeItems}
           settings={settings}
+          content={settings.section_content}
           onBookService={scrollToBooking}
         />
         <FilmmakingSection
           items={filmmakingItems}
           categories={filmmakingCategories}
+          content={settings.section_content}
           onBookService={scrollToBooking}
         />
         <EventsSection
           items={eventItems}
           categories={eventCategories}
+          content={settings.section_content}
           onBookService={scrollToBooking}
         />
         <PricingSection
@@ -108,6 +116,7 @@ export function HomeClient({
           settings={settings}
           preselectedService={preselectedService}
         />
+        <OwnerSection settings={settings} />
       </main>
 
       <Footer settings={settings} />

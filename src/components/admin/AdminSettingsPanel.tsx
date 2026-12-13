@@ -6,15 +6,26 @@ import {
   KeyRound,
   RefreshCw,
   Save,
+  Shield,
   Sparkles,
+  Trash2,
   Upload,
+  UserPlus,
 } from "lucide-react";
 import { useState } from "react";
-import type { CustomPackage, SiteSettings } from "@/lib/types";
+import type {
+  AdminRole,
+  AdminUserPublic,
+  CustomPackage,
+  SectionContentConfig,
+  SiteSettings,
+} from "@/lib/types";
 
 interface AdminSettingsPanelProps {
   settings: SiteSettings;
   mode: "content" | "pricing" | "settings";
+  currentUser?: AdminUserPublic;
+  adminUsers?: AdminUserPublic[];
   onRefresh: () => Promise<void>;
   notify: (msg: string, type?: "ok" | "err") => void;
 }
@@ -22,12 +33,20 @@ interface AdminSettingsPanelProps {
 export function AdminSettingsPanel({
   settings,
   mode,
+  currentUser,
+  adminUsers = [],
   onRefresh,
   notify,
 }: AdminSettingsPanelProps) {
   const [form, setForm] = useState<SiteSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "" });
+  const [newAdmin, setNewAdmin] = useState({
+    username: "",
+    email: "",
+    password: "",
+    role: "EDITOR" as AdminRole,
+  });
 
   const uploadImage = async (
     file: File,
@@ -93,6 +112,56 @@ export function AdminSettingsPanel({
     } else {
       setPwForm({ currentPassword: "", newPassword: "" });
       notify(data.message || "Password updated");
+    }
+  };
+
+  const updateSectionField = (key: keyof SectionContentConfig, val: string) => {
+    setForm((prev) => ({
+      ...prev,
+      section_content: { ...prev.section_content, [key]: val },
+    }));
+  };
+
+  const handleCreateAdminUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newAdmin),
+    });
+    const data = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      notify(data.error || "Failed to create admin user", "err");
+    } else {
+      setNewAdmin({ username: "", email: "", password: "", role: "EDITOR" });
+      await onRefresh();
+      notify("Administrator added!");
+    }
+  };
+
+  const handleToggleAdminRole = async (u: AdminUserPublic) => {
+    const nextRole: AdminRole = u.role === "SUPER_ADMIN" ? "EDITOR" : "SUPER_ADMIN";
+    const res = await fetch("/api/admin/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: u.id, role: nextRole }),
+    });
+    if (res.ok) {
+      await onRefresh();
+      notify("Role updated");
+    } else {
+      notify("Could not update role", "err");
+    }
+  };
+
+  const handleDeleteAdminUser = async (id: number) => {
+    if (!confirm("Remove this administrator account?")) return;
+    const res = await fetch(`/api/admin/users?id=${id}`, { method: "DELETE" });
+    if (res.ok) {
+      await onRefresh();
+      notify("Administrator removed");
+    } else {
+      notify("Could not remove administrator", "err");
     }
   };
 
@@ -344,6 +413,101 @@ export function AdminSettingsPanel({
             </div>
           </div>
 
+          {/* Theme & 3D Motion Settings */}
+          <div className="border-t border-white/10 pt-5">
+            <h4 className="mb-3 font-serif text-lg font-semibold text-[#E8D6A3]">
+              Website Theme &amp; 3D Experience Controls
+            </h4>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs text-[#E8D6A3]">
+                  Gold Accent Color
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={form.theme_settings.accent_color || "#C9A44C"}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        theme_settings: {
+                          ...form.theme_settings,
+                          accent_color: e.target.value,
+                        },
+                      })
+                    }
+                    className="h-9 w-12 cursor-pointer rounded border border-[#C9A44C]/30 bg-transparent"
+                  />
+                  <input
+                    type="text"
+                    value={form.theme_settings.accent_color || "#C9A44C"}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        theme_settings: {
+                          ...form.theme_settings,
+                          accent_color: e.target.value,
+                        },
+                      })
+                    }
+                    className="flex-1 rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-[#C9A44C]/20 bg-[#0B0B0B] px-3 py-2.5 text-xs text-[#F5F2EA]">
+                <input
+                  type="checkbox"
+                  checked={form.theme_settings.enable_3d}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      theme_settings: {
+                        ...form.theme_settings,
+                        enable_3d: e.target.checked,
+                      },
+                    })
+                  }
+                />
+                <span>Enable 3D Cinema Lens</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-[#C9A44C]/20 bg-[#0B0B0B] px-3 py-2.5 text-xs text-[#F5F2EA]">
+                <input
+                  type="checkbox"
+                  checked={form.theme_settings.enable_particles}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      theme_settings: {
+                        ...form.theme_settings,
+                        enable_particles: e.target.checked,
+                      },
+                    })
+                  }
+                />
+                <span>Enable Golden Particles</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-[#C9A44C]/20 bg-[#0B0B0B] px-3 py-2.5 text-xs text-[#F5F2EA]">
+                <input
+                  type="checkbox"
+                  checked={form.theme_settings.default_reduced_motion}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      theme_settings: {
+                        ...form.theme_settings,
+                        default_reduced_motion: e.target.checked,
+                      },
+                    })
+                  }
+                />
+                <span>Default Reduced Motion</span>
+              </label>
+            </div>
+          </div>
+
           <button
             type="submit"
             disabled={saving}
@@ -352,6 +516,105 @@ export function AdminSettingsPanel({
             <Save className="h-4 w-4" /> {saving ? "Saving..." : "Save Settings"}
           </button>
         </form>
+
+        {/* RBAC Admin Users Management (SUPER_ADMIN only) */}
+        {currentUser?.role === "SUPER_ADMIN" && (
+          <div className="space-y-4 rounded-2xl border border-[#C9A44C]/25 bg-[#171717] p-6">
+            <h4 className="flex items-center gap-2 font-serif text-xl font-semibold text-[#E8D6A3]">
+              <Shield className="h-4 w-4 text-[#C9A44C]" /> Admin Team &amp; Role-Based Access
+            </h4>
+            <p className="text-xs text-[#F5F2EA]/65">
+              Manage administrators with <code className="text-[#C9A44C]">SUPER_ADMIN</code>{" "}
+              (full access &amp; user management) or{" "}
+              <code className="text-[#C9A44C]">EDITOR</code> (content, portfolio, bookings &amp; feedback) roles.
+            </p>
+
+            <div className="space-y-2">
+              {adminUsers.map((u) => (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0B0B0B] px-4 py-3 text-xs"
+                >
+                  <div>
+                    <span className="font-semibold text-[#F5F2EA]">{u.username}</span>{" "}
+                    <span className="text-[#F5F2EA]/60">({u.email})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[#C9A44C]/20 px-2.5 py-0.5 text-[10px] font-semibold text-[#E8D6A3]">
+                      {u.role}
+                    </span>
+                    {u.id !== currentUser.id && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAdminRole(u)}
+                          className="rounded-lg border border-[#C9A44C]/35 px-2.5 py-1 text-[11px] text-[#E8D6A3] hover:bg-[#C9A44C] hover:text-[#0B0B0B]"
+                        >
+                          Switch Role
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAdminUser(u.id)}
+                          className="rounded-lg border border-red-500/35 p-1 text-red-400 hover:bg-red-500/20"
+                          title="Remove Admin"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <form
+              onSubmit={handleCreateAdminUser}
+              className="grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-2 lg:grid-cols-5"
+            >
+              <input
+                type="text"
+                required
+                placeholder="Username"
+                value={newAdmin.username}
+                onChange={(e) => setNewAdmin({ ...newAdmin, username: e.target.value })}
+                className="rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+              />
+              <input
+                type="email"
+                required
+                placeholder="Email"
+                value={newAdmin.email}
+                onChange={(e) => setNewAdmin({ ...newAdmin, email: e.target.value })}
+                className="rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+              />
+              <input
+                type="password"
+                required
+                minLength={8}
+                placeholder="Password (8+ chars)"
+                value={newAdmin.password}
+                onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })}
+                className="rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+              />
+              <select
+                value={newAdmin.role}
+                onChange={(e) =>
+                  setNewAdmin({ ...newAdmin, role: e.target.value as AdminRole })
+                }
+                className="rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+              >
+                <option value="EDITOR">EDITOR</option>
+                <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+              </select>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C9A44C] px-4 py-2 text-xs font-bold text-[#0B0B0B]"
+              >
+                <UserPlus className="h-3.5 w-3.5" /> Add Admin
+              </button>
+            </form>
+          </div>
+        )}
 
         {/* Security & Backup */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -667,6 +930,114 @@ export function AdminSettingsPanel({
               type="text"
               value={form.copyright_text}
               onChange={(e) => setForm({ ...form, copyright_text: e.target.value })}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* All 5 Main Sections — Headings & Descriptions */}
+      <div className="rounded-2xl border border-[#C9A44C]/25 bg-[#171717] p-6 space-y-4">
+        <h3 className="font-serif text-2xl font-semibold text-[#E8D6A3]">
+          5 Main Sections — Headings &amp; Descriptions
+        </h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs text-[#E8D6A3]">01 • Product Section Title</label>
+            <input
+              type="text"
+              value={form.section_content.product_title}
+              onChange={(e) => updateSectionField("product_title", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#E8D6A3]">01 • Product Subtitle</label>
+            <input
+              type="text"
+              value={form.section_content.product_subtitle}
+              onChange={(e) => updateSectionField("product_subtitle", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#E8D6A3]">02 • Wedding Section Title</label>
+            <input
+              type="text"
+              value={form.section_content.wedding_title}
+              onChange={(e) => updateSectionField("wedding_title", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#E8D6A3]">02B • Pre-Wedding Title</label>
+            <input
+              type="text"
+              value={form.section_content.prewedding_title}
+              onChange={(e) => updateSectionField("prewedding_title", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#E8D6A3]">03 • Social Media Title</label>
+            <input
+              type="text"
+              value={form.section_content.social_title}
+              onChange={(e) => updateSectionField("social_title", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#E8D6A3]">03 • Social CTA Heading</label>
+            <input
+              type="text"
+              value={form.section_content.social_cta_heading}
+              onChange={(e) => updateSectionField("social_cta_heading", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#E8D6A3]">04 • Filmmaking Title</label>
+            <input
+              type="text"
+              value={form.section_content.filmmaking_title}
+              onChange={(e) => updateSectionField("filmmaking_title", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#E8D6A3]">05 • Events Title</label>
+            <input
+              type="text"
+              value={form.section_content.events_title}
+              onChange={(e) => updateSectionField("events_title", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="mb-1 block text-xs text-[#E8D6A3]">03 • Social Media Description</label>
+            <textarea
+              rows={2}
+              value={form.section_content.social_subtitle}
+              onChange={(e) => updateSectionField("social_subtitle", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="mb-1 block text-xs text-[#E8D6A3]">04 • Filmmaking Subtitle</label>
+            <input
+              type="text"
+              value={form.section_content.filmmaking_subtitle}
+              onChange={(e) => updateSectionField("filmmaking_subtitle", e.target.value)}
+              className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="mb-1 block text-xs text-[#E8D6A3]">05 • Events Subtitle</label>
+            <input
+              type="text"
+              value={form.section_content.events_subtitle}
+              onChange={(e) => updateSectionField("events_subtitle", e.target.value)}
               className="w-full rounded-xl border border-[#C9A44C]/25 bg-[#0B0B0B] px-3 py-2 text-xs text-[#F5F2EA]"
             />
           </div>

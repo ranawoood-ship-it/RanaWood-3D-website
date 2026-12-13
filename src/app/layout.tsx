@@ -8,6 +8,7 @@ import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import Script from "next/script";
+import { MotionPreferencesProvider } from "@/components/MotionContext";
 import { getSiteSettings } from "@/lib/db";
 import "./globals.css";
 
@@ -56,7 +57,11 @@ export default function RootLayout({
             </Script>
           </>
         ) : null}
-        {children}
+        <MotionPreferencesProvider
+          defaultReducedMotion={settings.theme_settings.default_reduced_motion}
+        >
+          {children}
+        </MotionPreferencesProvider>
       </body>
     </html>
   );

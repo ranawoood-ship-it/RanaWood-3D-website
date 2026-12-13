@@ -3,6 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { hashPassword } from "./auth";
 import type {
+  AdminRole,
   AdminUserPublic,
   Booking,
   BookingStatus,
@@ -14,9 +15,40 @@ import type {
   PortfolioCategory,
   PortfolioItem,
   PortfolioSection,
+  SectionContentConfig,
   SiteSettings,
   SocialClient,
+  ThemeSettings,
 } from "./types";
+
+export const DEFAULT_SECTION_CONTENT: SectionContentConfig = {
+  product_title: "PRODUCT SHOOT",
+  product_subtitle: "Visual Stories That Make Brands Stand Out.",
+  product_description:
+    "High-fashion couture lookbooks and luxury commercial product photography crafted with editorial precision.",
+  wedding_title: "WEDDING STORIES",
+  wedding_subtitle: "Every Love Story Deserves a Cinematic Experience.",
+  prewedding_title: "PRE-WEDDING SHOOTS",
+  prewedding_subtitle: "Intimate Destination Stills & Cinematic Couple Films.",
+  social_title: "SOCIAL MEDIA MANAGEMENT",
+  social_subtitle:
+    "We build unmistakable digital presence through strategic storytelling, cinematic reel production, cohesive brand aesthetics, and data-backed community growth.",
+  social_cta_heading: "Let's Grow Your Brand Together",
+  social_cta_button: "GET A SOCIAL MEDIA STRATEGY",
+  filmmaking_title: "FILM MAKING & DOCUMENTARY",
+  filmmaking_subtitle:
+    "We don't just shoot videos. We tell stories — Short Films, Documentaries, Brand Cinema & High-Impact Reels.",
+  events_title: "EVENTS & CELEBRATIONS",
+  events_subtitle:
+    "Photography & Cinematography Across Every Milestone, Launch, Festival & Live Stage.",
+};
+
+export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
+  accent_color: "#C9A44C",
+  enable_3d: true,
+  enable_particles: true,
+  default_reduced_motion: false,
+};
 
 declare global {
   var __ranawoodDb: DatabaseSync | undefined;
@@ -37,10 +69,39 @@ export function getDb(): DatabaseSync {
     db.exec("PRAGMA journal_mode = WAL;");
     db.exec("PRAGMA foreign_keys = ON;");
     initSchema(db);
+    migrateSchema(db);
     seedDatabase(db);
     global.__ranawoodDb = db;
   }
   return global.__ranawoodDb;
+}
+
+function hasColumn(db: DatabaseSync, table: string, column: string): boolean {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  return cols.some((c) => c.name === column);
+}
+
+function migrateSchema(db: DatabaseSync) {
+  if (!hasColumn(db, "site_settings", "section_content_json")) {
+    db.exec("ALTER TABLE site_settings ADD COLUMN section_content_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!hasColumn(db, "site_settings", "theme_settings_json")) {
+    db.exec("ALTER TABLE site_settings ADD COLUMN theme_settings_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!hasColumn(db, "feedback", "client_photo_url")) {
+    db.exec("ALTER TABLE feedback ADD COLUMN client_photo_url TEXT NOT NULL DEFAULT ''");
+  }
+  db.exec("UPDATE bookings SET status = 'contacted' WHERE status = 'pending'");
+  db.exec("UPDATE bookings SET status = 'cancelled' WHERE status = 'rejected'");
+  db.exec(
+    "UPDATE site_settings SET tagline = 'WE DON''T JUST CAPTURE MOMENTS. WE CREATE STORIES.' WHERE tagline = 'Capturing Stories. Creating Experiences.'"
+  );
+  db.exec(
+    "UPDATE site_settings SET hero_subtitle = 'WE DON''T JUST CAPTURE MOMENTS. WE CREATE STORIES.' WHERE hero_subtitle = 'Capturing Stories. Creating Experiences.'"
+  );
+  db.exec(
+    "UPDATE site_settings SET hero_title = 'RANAWOOD PRODUCTION' WHERE hero_title = 'RanaWood PRODUCTION'"
+  );
 }
 
 function initSchema(db: DatabaseSync) {
@@ -72,6 +133,8 @@ function initSchema(db: DatabaseSync) {
       pricing_subtitle TEXT NOT NULL,
       promotional_offer TEXT NOT NULL,
       custom_packages_json TEXT NOT NULL,
+      section_content_json TEXT NOT NULL DEFAULT '{}',
+      theme_settings_json TEXT NOT NULL DEFAULT '{}',
       seo_title TEXT NOT NULL,
       seo_description TEXT NOT NULL,
       ga_measurement_id TEXT NOT NULL,
@@ -153,6 +216,7 @@ function initSchema(db: DatabaseSync) {
       rating INTEGER NOT NULL,
       service_category TEXT NOT NULL DEFAULT '',
       message TEXT NOT NULL,
+      client_photo_url TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'pending',
       featured INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
@@ -236,6 +300,7 @@ function seedDatabase(db: DatabaseSync) {
         instagram_handle, instagram_url, x_url, facebook_url, youtube_handle, youtube_url, linkedin_url,
         hero_eyebrow, hero_title, hero_subtitle,
         pricing_heading, pricing_subtitle, promotional_offer, custom_packages_json,
+        section_content_json, theme_settings_json,
         seo_title, seo_description, ga_measurement_id, booking_recipient_email,
         footer_tagline, copyright_text, updated_at
       ) VALUES (
@@ -244,12 +309,13 @@ function seedDatabase(db: DatabaseSync) {
         ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?,
         ?, ?, ?, ?,
+        ?, ?,
         ?, ?, ?, ?,
         ?, ?, ?
       )
     `).run(
       "RanaWood PRODUCTION",
-      "Capturing Stories. Creating Experiences.",
+      "WE DON'T JUST CAPTURE MOMENTS. WE CREATE STORIES.",
       "/media/brand/logo.jpg",
       "/media/brand/logo.jpg",
       "7070787574",
@@ -267,13 +333,15 @@ function seedDatabase(db: DatabaseSync) {
       "https://www.youtube.com/@RanaWoodaProduction",
       "https://www.linkedin.com/company/ranawood-production/",
       "INTERNATIONAL LUXURY PRODUCTION HOUSE",
-      "RanaWood PRODUCTION",
-      "Capturing Stories. Creating Experiences.",
-      "FLEXIBLE PRICING – CUSTOM PACKAGES FOR EVERY PROJECT.",
+      "RANAWOOD PRODUCTION",
+      "WE DON'T JUST CAPTURE MOMENTS. WE CREATE STORIES.",
+      "FLEXIBLE PRICING – Every project is unique. Contact us for a customized quotation.",
       "Every project is unique. Contact us for a customized package according to your requirements, event duration and creative vision.",
       "Complimentary 4K Cinematic Teaser Reel on Full Wedding & Brand Production Bookings.",
       JSON.stringify(defaultPackages),
-      "RanaWood PRODUCTION | Capturing Stories. Creating Experiences.",
+      JSON.stringify(DEFAULT_SECTION_CONTENT),
+      JSON.stringify(DEFAULT_THEME_SETTINGS),
+      "RanaWood PRODUCTION | We Don't Just Capture Moments. We Create Stories.",
       "Luxury photography, cinematography, wedding films, product shoots, documentaries, podcast production, event coverage and social media management by RanaWood PRODUCTION.",
       "",
       "ranawoood@gmail.com",
@@ -309,40 +377,41 @@ function seedDatabase(db: DatabaseSync) {
     );
   }
 
-  const catCount = db
-    .prepare("SELECT COUNT(*) as c FROM portfolio_categories")
-    .get() as { c: number };
-  if (catCount.c === 0) {
-    const categories: Array<[PortfolioSection, string, string, number]> = [
-      ["product", "Editorial Couture", "editorial-couture", 1],
-      ["product", "Ethnic Luxury", "ethnic-luxury", 2],
-      ["product", "Silk & Resortwear", "silk-resortwear", 3],
-      ["wedding", "Wedding Photography", "wedding-photography", 1],
-      ["pre_wedding", "Pre-Wedding Photography", "pre-wedding-photography", 1],
-      ["filmmaking", "Short Films", "short-films", 1],
-      ["filmmaking", "Documentaries", "documentaries", 2],
-      ["filmmaking", "Cinematography", "cinematography", 3],
-      ["filmmaking", "Brand Films", "brand-films", 4],
-      ["filmmaking", "Instagram Reels", "instagram-reels", 5],
-      ["filmmaking", "Promotional Films", "promotional-films", 6],
-      ["events", "Corporate Events", "corporate-events", 1],
-      ["events", "College Events", "college-events", 2],
-      ["events", "Cultural Programs", "cultural-programs", 3],
-      ["events", "Birthday Parties", "birthday-parties", 4],
-      ["events", "Engagement Ceremonies", "engagement-ceremonies", 5],
-      ["events", "Award Ceremonies", "award-ceremonies", 6],
-      ["events", "Concerts & Live Shows", "concerts-live-shows", 7],
-      ["events", "Festivals", "festivals", 8],
-      ["events", "Private Events", "private-events", 9],
-      ["events", "Promotional Events", "promotional-events", 10],
-    ];
-    const insertCat = db.prepare(
-      "INSERT INTO portfolio_categories (section, name, slug, sort_order, created_at) VALUES (?, ?, ?, ?, ?)"
-    );
-    for (const [sec, name, slug, order] of categories) {
-      insertCat.run(sec, name, slug, order, now);
-    }
+  const requiredCategories: Array<[PortfolioSection, string, string, number]> = [
+    ["product", "Editorial Couture", "editorial-couture", 1],
+    ["product", "Ethnic Luxury", "ethnic-luxury", 2],
+    ["product", "Silk & Resortwear", "silk-resortwear", 3],
+    ["wedding", "Wedding Photography", "wedding-photography", 1],
+    ["pre_wedding", "Pre-Wedding Photography", "pre-wedding-photography", 1],
+    ["social", "Campaign Creatives", "campaign-creatives", 1],
+    ["social", "Instagram Grid & Reels", "instagram-grid-reels", 2],
+    ["social", "Brand Identity", "brand-identity", 3],
+    ["filmmaking", "Short Films", "short-films", 1],
+    ["filmmaking", "Documentaries", "documentaries", 2],
+    ["filmmaking", "Cinematography", "cinematography", 3],
+    ["filmmaking", "Brand Films", "brand-films", 4],
+    ["filmmaking", "Instagram Reels", "instagram-reels", 5],
+    ["filmmaking", "Promotional Films", "promotional-films", 6],
+    ["events", "Birthday Events", "birthday-events", 1],
+    ["events", "Corporate Events", "corporate-events", 2],
+    ["events", "College Events", "college-events", 3],
+    ["events", "Cultural Events", "cultural-events", 4],
+    ["events", "Festivals", "festivals", 5],
+    ["events", "Brand Launches", "brand-launches", 6],
+    ["events", "Car & Bike Reveals", "car-bike-reveals", 7],
+    ["events", "Private Celebrations", "private-celebrations", 8],
+    ["events", "Other Special Events", "other-special-events", 9],
+  ];
+  const insertCat = db.prepare(
+    "INSERT OR IGNORE INTO portfolio_categories (section, name, slug, sort_order, created_at) VALUES (?, ?, ?, ?, ?)"
+  );
+  for (const [sec, name, slug, order] of requiredCategories) {
+    insertCat.run(sec, name, slug, order, now);
   }
+  // Remove deprecated old event category labels if unused
+  db.prepare(
+    "DELETE FROM portfolio_categories WHERE section = 'events' AND slug IN ('cultural-programs','birthday-parties','engagement-ceremonies','award-ceremonies','concerts-live-shows','private-events','promotional-events')"
+  ).run();
 
   const itemCount = db
     .prepare("SELECT COUNT(*) as c FROM portfolio_items")
@@ -664,32 +733,32 @@ function seedDatabase(db: DatabaseSync) {
       );
     });
 
-    // SECTION 5: EVENT COVERAGE (Real photographs imported from public Google Drive Folders 1 & 2)
+    // SECTION 5: EVENT COVERAGE (12 selected real photographs imported from Google Drive Folders)
     const eventPhotos = [
       {
         title: "Naam Chalne Lag Gaya — Stage Storytelling & Live Spotlight",
-        category: "Concerts & Live Shows",
+        category: "Cultural Events",
         image: "/media/events/event1-04.jpg",
         desc: "Live stage poetry & storytelling performance captured under intimate emerald curtain lighting.",
         source: "Google Drive Folder 1 (Live Show)",
       },
       {
         title: "Tanoj Dadhich Live — Close-Up Artist Expression",
-        category: "Cultural Programs",
+        category: "Cultural Events",
         image: "/media/events/event1-08.jpg",
         desc: "Crisp telephoto portrait capturing raw emotion and vocal presence on stage.",
         source: "Google Drive Folder 1 (Live Show)",
       },
       {
         title: "Acoustic Stage & Audience Silhouette Framing",
-        category: "Concerts & Live Shows",
+        category: "Other Special Events",
         image: "/media/events/event1-09.jpg",
         desc: "Atmospheric stage composition balancing artist spotlight and engaged front-row listeners.",
         source: "Google Drive Folder 1 (Live Show)",
       },
       {
-        title: "Venue Welcome & Event Showcase Installation",
-        category: "Promotional Events",
+        title: "Venue Welcome & Brand Showcase Installation",
+        category: "Brand Launches",
         image: "/media/events/event1-02.jpg",
         desc: "Pre-show ambient framing featuring curated event branding and audience anticipation.",
         source: "Google Drive Folder 1 (Live Show)",
@@ -710,7 +779,7 @@ function seedDatabase(db: DatabaseSync) {
       },
       {
         title: "Candid Audience Engagement & Networking Moments",
-        category: "Private Events",
+        category: "Private Celebrations",
         image: "/media/events/event2-03.jpg",
         desc: "Authentic unscripted reactions and lively conversations documented unobtrusively.",
         source: "Google Drive Folder 2 (Event Highlights)",
@@ -724,17 +793,31 @@ function seedDatabase(db: DatabaseSync) {
       },
       {
         title: "Milestone Celebration & Evening Gatherings",
-        category: "Birthday Parties",
+        category: "Birthday Events",
         image: "/media/events/event2-05.jpg",
         desc: "Warm editorial event photography celebrating milestones, friendships, and joy.",
-        source: "Google Drive Folder 2 (Event Highlights)",
+        source: "Google Drive Folder 3 (Event Highlights)",
       },
       {
         title: "Honouring Creators & Stage Recognition",
-        category: "Award Ceremonies",
+        category: "Corporate Events",
         image: "/media/events/event2-06.jpg",
         desc: "Capturing proud applause, keynote honours, and signature celebration memories.",
-        source: "Google Drive Folder 2 (Event Highlights)",
+        source: "Google Drive Folder 3 (Event Highlights)",
+      },
+      {
+        title: "Exclusive Evening Reveal & VIP Lounge Atmosphere",
+        category: "Car & Bike Reveals",
+        image: "/media/events/event2-07.jpg",
+        desc: "High-contrast spotlight framing built for marquee reveals, launches, and premieres.",
+        source: "Google Drive Folder 3 (Event Highlights)",
+      },
+      {
+        title: "Grand Finale Stage Cheers & Collective Encore",
+        category: "Festivals",
+        image: "/media/events/event2-08.jpg",
+        desc: "Peak energy finale moments documented with crisp clarity and cinematic warmth.",
+        source: "Google Drive Folder 3 (Event Highlights)",
       },
     ];
     eventPhotos.forEach((ev, idx) => {
@@ -756,6 +839,44 @@ function seedDatabase(db: DatabaseSync) {
         now
       );
     });
+  } else {
+    // Ensure existing DB events section has the 12 curated photos & updated category names
+    const evCount = (db.prepare("SELECT COUNT(*) as c FROM portfolio_items WHERE section = 'events'").get() as { c: number }).c;
+    const hasLegacyCat = (db.prepare("SELECT COUNT(*) as c FROM portfolio_items WHERE section = 'events' AND category IN ('Concerts & Live Shows','Cultural Programs','Birthday Parties','Award Ceremonies','Private Events','Promotional Events')").get() as { c: number }).c;
+    if (evCount === 10 && hasLegacyCat > 0) {
+      db.prepare("UPDATE portfolio_items SET category = 'Cultural Events' WHERE section = 'events' AND category = 'Cultural Programs'").run();
+      db.prepare("UPDATE portfolio_items SET category = 'Brand Launches' WHERE section = 'events' AND category = 'Promotional Events'").run();
+      db.prepare("UPDATE portfolio_items SET category = 'Private Celebrations' WHERE section = 'events' AND category = 'Private Events'").run();
+      db.prepare("UPDATE portfolio_items SET category = 'Birthday Events' WHERE section = 'events' AND category = 'Birthday Parties'").run();
+      db.prepare("UPDATE portfolio_items SET category = 'Corporate Events' WHERE section = 'events' AND category = 'Award Ceremonies'").run();
+      db.prepare("UPDATE portfolio_items SET category = 'Cultural Events' WHERE section = 'events' AND category = 'Concerts & Live Shows' AND sort_order = 1").run();
+      db.prepare("UPDATE portfolio_items SET category = 'Other Special Events' WHERE section = 'events' AND category = 'Concerts & Live Shows'").run();
+      const extraInsert = db.prepare(`
+        INSERT INTO portfolio_items (
+          section, category, media_type, title, description, image_url, video_url,
+          youtube_id, instagram_url, culture_tag, is_placeholder, source_label,
+          sort_order, featured, created_at
+        ) VALUES ('events', ?, 'photo', ?, ?, ?, '', '', '', '', 0, ?, ?, 0, ?)
+      `);
+      extraInsert.run(
+        "Car & Bike Reveals",
+        "Exclusive Evening Reveal & VIP Lounge Atmosphere",
+        "High-contrast spotlight framing built for marquee reveals, launches, and premieres.",
+        "/media/events/event2-07.jpg",
+        "Google Drive Folder 3 (Event Highlights)",
+        11,
+        now
+      );
+      extraInsert.run(
+        "Festivals",
+        "Grand Finale Stage Cheers & Collective Encore",
+        "Peak energy finale moments documented with crisp clarity and cinematic warmth.",
+        "/media/events/event2-08.jpg",
+        "Google Drive Folder 3 (Event Highlights)",
+        12,
+        now
+      );
+    }
   }
 
   const socialCount = db
@@ -825,6 +946,18 @@ export function getSiteSettings(): SiteSettings {
   } catch {
     packages = [];
   }
+  let parsedSectionContent: Partial<SectionContentConfig> = {};
+  try {
+    parsedSectionContent = JSON.parse(String(row.section_content_json || "{}"));
+  } catch {
+    parsedSectionContent = {};
+  }
+  let parsedThemeSettings: Partial<ThemeSettings> = {};
+  try {
+    parsedThemeSettings = JSON.parse(String(row.theme_settings_json || "{}"));
+  } catch {
+    parsedThemeSettings = {};
+  }
   return {
     id: Number(row.id),
     company_name: String(row.company_name),
@@ -852,6 +985,8 @@ export function getSiteSettings(): SiteSettings {
     pricing_subtitle: String(row.pricing_subtitle),
     promotional_offer: String(row.promotional_offer),
     custom_packages: packages,
+    section_content: { ...DEFAULT_SECTION_CONTENT, ...parsedSectionContent },
+    theme_settings: { ...DEFAULT_THEME_SETTINGS, ...parsedThemeSettings },
     seo_title: String(row.seo_title),
     seo_description: String(row.seo_description),
     ga_measurement_id: String(row.ga_measurement_id),
@@ -897,6 +1032,14 @@ export function updateSiteSettings(patch: Partial<SiteSettings> & { google_acces
     pricing_subtitle: patch.pricing_subtitle ?? current.pricing_subtitle,
     promotional_offer: patch.promotional_offer ?? current.promotional_offer,
     custom_packages_json: JSON.stringify(patch.custom_packages ?? current.custom_packages),
+    section_content_json: JSON.stringify({
+      ...current.section_content,
+      ...(patch.section_content || {}),
+    }),
+    theme_settings_json: JSON.stringify({
+      ...current.theme_settings,
+      ...(patch.theme_settings || {}),
+    }),
     seo_title: patch.seo_title ?? current.seo_title,
     seo_description: patch.seo_description ?? current.seo_description,
     ga_measurement_id: patch.ga_measurement_id ?? current.ga_measurement_id,
@@ -925,6 +1068,7 @@ export function updateSiteSettings(patch: Partial<SiteSettings> & { google_acces
       youtube_handle = ?, youtube_url = ?, linkedin_url = ?,
       hero_eyebrow = ?, hero_title = ?, hero_subtitle = ?,
       pricing_heading = ?, pricing_subtitle = ?, promotional_offer = ?, custom_packages_json = ?,
+      section_content_json = ?, theme_settings_json = ?,
       seo_title = ?, seo_description = ?, ga_measurement_id = ?, booking_recipient_email = ?,
       footer_tagline = ?, copyright_text = ?,
       google_oauth_connected = ?, google_profile_name = ?, google_profile_avatar = ?, google_profile_email = ?,
@@ -956,6 +1100,8 @@ export function updateSiteSettings(patch: Partial<SiteSettings> & { google_acces
     merged.pricing_subtitle,
     merged.promotional_offer,
     merged.custom_packages_json,
+    merged.section_content_json,
+    merged.theme_settings_json,
     merged.seo_title,
     merged.seo_description,
     merged.ga_measurement_id,
@@ -1167,6 +1313,7 @@ export function listFeedback(onlyApproved = false): FeedbackItem[] {
     rating: Number(r.rating),
     service_category: String(r.service_category),
     message: String(r.message),
+    client_photo_url: String(r.client_photo_url || ""),
     status: String(r.status) as FeedbackStatus,
     featured: Boolean(r.featured),
     created_at: String(r.created_at),
@@ -1196,8 +1343,9 @@ export function getDashboardStats(): DashboardStats {
   const db = getDb();
   const totalBookings = (db.prepare("SELECT COUNT(*) as c FROM bookings").get() as { c: number }).c;
   const newBookings = (db.prepare("SELECT COUNT(*) as c FROM bookings WHERE status = 'new'").get() as { c: number }).c;
-  const pendingBookings = (db.prepare("SELECT COUNT(*) as c FROM bookings WHERE status = 'pending'").get() as { c: number }).c;
+  const contactedBookings = (db.prepare("SELECT COUNT(*) as c FROM bookings WHERE status = 'contacted'").get() as { c: number }).c;
   const confirmedBookings = (db.prepare("SELECT COUNT(*) as c FROM bookings WHERE status = 'confirmed'").get() as { c: number }).c;
+  const completedBookings = (db.prepare("SELECT COUNT(*) as c FROM bookings WHERE status = 'completed'").get() as { c: number }).c;
   const totalFeedback = (db.prepare("SELECT COUNT(*) as c FROM feedback").get() as { c: number }).c;
   const approvedFeedback = (db.prepare("SELECT COUNT(*) as c FROM feedback WHERE status = 'approved'").get() as { c: number }).c;
   const totalPortfolioImages = (db.prepare("SELECT COUNT(*) as c FROM portfolio_items WHERE media_type = 'photo'").get() as { c: number }).c;
@@ -1206,8 +1354,9 @@ export function getDashboardStats(): DashboardStats {
   return {
     totalBookings,
     newBookings,
-    pendingBookings,
+    contactedBookings,
     confirmedBookings,
+    completedBookings,
     totalFeedback,
     approvedFeedback,
     totalPortfolioImages,
@@ -1229,5 +1378,50 @@ export function findAdminByLogin(identifier: string): (AdminUserPublic & { passw
     email: String(row.email),
     role: String(row.role) as AdminUserPublic["role"],
     password_hash: String(row.password_hash),
+  };
+}
+
+export function listAdminUsers(): AdminUserPublic[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT id, username, email, role, created_at FROM admin_users ORDER BY id ASC")
+    .all() as Record<string, unknown>[];
+  return rows.map((r) => ({
+    id: Number(r.id),
+    username: String(r.username),
+    email: String(r.email),
+    role: String(r.role) as AdminRole,
+    created_at: String(r.created_at),
+  }));
+}
+
+export function createAdminUser(input: {
+  username: string;
+  email: string;
+  password: string;
+  role: AdminRole;
+}): AdminUserPublic {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const res = db
+    .prepare(
+      "INSERT INTO admin_users (username, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)"
+    )
+    .run(
+      input.username.trim().toLowerCase(),
+      input.email.trim().toLowerCase(),
+      hashPassword(input.password),
+      input.role,
+      now
+    );
+  const row = db
+    .prepare("SELECT id, username, email, role, created_at FROM admin_users WHERE id = ?")
+    .get(Number(res.lastInsertRowid)) as Record<string, unknown>;
+  return {
+    id: Number(row.id),
+    username: String(row.username),
+    email: String(row.email),
+    role: String(row.role) as AdminRole,
+    created_at: String(row.created_at),
   };
 }

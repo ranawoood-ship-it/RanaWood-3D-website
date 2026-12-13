@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import {
   getDashboardStats,
   getSiteSettings,
+  listAdminUsers,
   listBookings,
   listEmailLogs,
   listFeedback,
@@ -49,5 +50,6 @@ export async function GET(req: Request) {
     bookings: listBookings(),
     feedback: listFeedback(false),
     emailLogs: listEmailLogs(30),
+    adminUsers: session.role === "SUPER_ADMIN" ? listAdminUsers() : [],
   });
 }

@@ -30,10 +30,11 @@ interface AdminPortfolioPanelProps {
 
 const SECTION_LABELS: Record<PortfolioSection, string> = {
   product: "01 • Product Shoot",
-  wedding: "02A • Wedding Photography",
-  pre_wedding: "02B • Pre-Wedding Shoot",
-  filmmaking: "04 • Filmmaking & Reels",
-  events: "05 • Event Coverage",
+  wedding: "02A • Wedding Stories",
+  pre_wedding: "02B • Pre-Wedding Shoots",
+  social: "03 • Social Media Creatives",
+  filmmaking: "04 • Film Making & Reels",
+  events: "05 • Events & Celebrations",
 };
 
 export function AdminPortfolioPanel({
@@ -273,6 +274,15 @@ export function AdminPortfolioPanel({
       });
       await onRefresh();
       notify("Social media client added!");
+    }
+  };
+
+  const handleDeleteClient = async (id: number) => {
+    if (!confirm("Remove this social media account card?")) return;
+    const res = await fetch(`/api/social-clients?id=${id}`, { method: "DELETE" });
+    if (res.ok) {
+      await onRefresh();
+      notify("Social media client removed");
     }
   };
 
@@ -760,13 +770,23 @@ export function AdminPortfolioPanel({
                   {client.profile_url}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setEditingClient(client)}
-                className="shrink-0 rounded-lg border border-[#C9A44C]/40 px-3 py-1.5 text-xs text-[#E8D6A3] hover:bg-[#C9A44C] hover:text-[#0B0B0B]"
-              >
-                Edit
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingClient(client)}
+                  className="rounded-lg border border-[#C9A44C]/40 px-3 py-1.5 text-xs text-[#E8D6A3] hover:bg-[#C9A44C] hover:text-[#0B0B0B]"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteClient(client.id)}
+                  className="rounded-lg border border-red-500/35 p-1.5 text-red-400 hover:bg-red-500/20"
+                  title="Delete Social Client"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>

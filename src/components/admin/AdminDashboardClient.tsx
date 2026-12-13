@@ -47,6 +47,7 @@ interface AdminDashboardClientProps {
   initialBookings: Booking[];
   initialFeedback: FeedbackItem[];
   initialEmailLogs: EmailLog[];
+  initialAdminUsers: AdminUserPublic[];
 }
 
 type AdminTab =
@@ -68,6 +69,7 @@ export function AdminDashboardClient({
   initialBookings,
   initialFeedback,
   initialEmailLogs,
+  initialAdminUsers,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [tab, setTab] = useState<AdminTab>("overview");
@@ -79,6 +81,7 @@ export function AdminDashboardClient({
   const [bookings, setBookings] = useState(initialBookings);
   const [feedbackList, setFeedbackList] = useState(initialFeedback);
   const [emailLogs, setEmailLogs] = useState(initialEmailLogs);
+  const [adminUsers, setAdminUsers] = useState<AdminUserPublic[]>(initialAdminUsers);
 
   const [toast, setToast] = useState<{ msg: string; type: "ok" | "err" } | null>(
     null
@@ -109,6 +112,7 @@ export function AdminDashboardClient({
       bookings: Booking[];
       feedback: FeedbackItem[];
       emailLogs: EmailLog[];
+      adminUsers?: AdminUserPublic[];
     };
     setStats(data.stats);
     setSettings(data.settings);
@@ -118,6 +122,7 @@ export function AdminDashboardClient({
     setBookings(data.bookings);
     setFeedbackList(data.feedback);
     setEmailLogs(data.emailLogs);
+    if (data.adminUsers) setAdminUsers(data.adminUsers);
   }, []);
 
   const handleLogout = async () => {
@@ -267,12 +272,13 @@ export function AdminDashboardClient({
         {/* OVERVIEW TAB */}
         {tab === "overview" && (
           <div className="space-y-8">
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
               {[
                 { label: "Total Bookings", val: stats.totalBookings },
                 { label: "New Requests", val: stats.newBookings },
-                { label: "Pending Bookings", val: stats.pendingBookings },
-                { label: "Confirmed Bookings", val: stats.confirmedBookings },
+                { label: "Contacted", val: stats.contactedBookings },
+                { label: "Confirmed", val: stats.confirmedBookings },
+                { label: "Completed", val: stats.completedBookings },
                 { label: "Feedback Submissions", val: stats.totalFeedback },
                 { label: "Approved Reviews", val: stats.approvedFeedback },
                 { label: "Portfolio Images", val: stats.totalPortfolioImages },
@@ -412,8 +418,15 @@ export function AdminDashboardClient({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {(["new", "pending", "confirmed", "rejected"] as BookingStatus[]).map(
-                          (st) => (
+                        {(
+                          [
+                            "new",
+                            "contacted",
+                            "confirmed",
+                            "completed",
+                            "cancelled",
+                          ] as BookingStatus[]
+                        ).map((st) => (
                             <button
                               key={st}
                               type="button"
@@ -536,7 +549,14 @@ export function AdminDashboardClient({
                   className="flex flex-col justify-between gap-4 rounded-2xl border border-[#C9A44C]/25 bg-[#171717] p-5 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
+                      {f.client_photo_url && (
+                        <img
+                          src={f.client_photo_url}
+                          alt={f.customer_name}
+                          className="h-10 w-10 rounded-full border border-[#C9A44C]/50 object-cover"
+                        />
+                      )}
                       <span className="font-serif text-xl font-semibold text-[#F5F2EA]">
                         {f.customer_name}
                       </span>
@@ -680,6 +700,8 @@ export function AdminDashboardClient({
           <AdminSettingsPanel
             settings={settings}
             mode="settings"
+            currentUser={user}
+            adminUsers={adminUsers}
             onRefresh={refreshAll}
             notify={notify}
           />

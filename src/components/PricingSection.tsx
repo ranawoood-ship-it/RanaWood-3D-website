@@ -13,7 +13,7 @@ export function PricingSection({ settings, onRequestQuote }: PricingSectionProps
   return (
     <section
       id="pricing"
-      className="relative border-t border-[#C9A44C]/15 bg-[#111111] py-24 xl:pl-56"
+      className="relative border-t border-[#C9A44C]/15 bg-[#111111] py-24 xl:pl-60"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <motion.div

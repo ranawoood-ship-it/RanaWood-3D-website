@@ -75,12 +75,12 @@ export const ALLOWED_SERVICES = [
   "Pre-Wedding Shoot",
   "Product Shoot",
   "Social Media Management",
-  "Filmmaking",
+  "Film Making",
   "Documentary",
-  "Podcast Shoot",
+  "Birthday Coverage",
   "Corporate Event",
-  "Birthday Event",
   "College Event",
+  "Car/Bike Reveal",
   "Other Event",
 ] as const;
 
@@ -147,6 +147,7 @@ export function validateFeedbackPayload(body: Record<string, unknown>) {
   const rating = Number(body.rating);
   const serviceCategory = sanitizeText(body.service_category, 80);
   const message = sanitizeMultiline(body.message, 1200);
+  const clientPhotoUrl = sanitizeText(body.client_photo_url, 400);
   const honeypot = sanitizeText(body.website_url, 100);
 
   if (honeypot) {
@@ -161,6 +162,9 @@ export function validateFeedbackPayload(body: Record<string, unknown>) {
   if (message.length < 10) {
     return { ok: false as const, error: "Please share at least 10 characters of feedback." };
   }
+  if (clientPhotoUrl && !isValidHttpUrl(clientPhotoUrl)) {
+    return { ok: false as const, error: "Invalid client photograph URL." };
+  }
 
   return {
     ok: true as const,
@@ -169,6 +173,7 @@ export function validateFeedbackPayload(body: Record<string, unknown>) {
       rating,
       service_category: serviceCategory,
       message,
+      client_photo_url: clientPhotoUrl,
     },
   };
 }

@@ -3,18 +3,24 @@
 import { motion } from "framer-motion";
 import { Expand, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { PortfolioCategory, PortfolioItem } from "@/lib/types";
+import type {
+  PortfolioCategory,
+  PortfolioItem,
+  SectionContentConfig,
+} from "@/lib/types";
 import { ImageLightbox } from "./Lightboxes";
 
 interface ProductSectionProps {
   items: PortfolioItem[];
   categories: PortfolioCategory[];
+  content: SectionContentConfig;
   onBookService: (service: string) => void;
 }
 
 export function ProductSection({
   items,
   categories,
+  content,
   onBookService,
 }: ProductSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
@@ -27,14 +33,17 @@ export function ProductSection({
   }, [categories, items]);
 
   const filtered = useMemo(() => {
-    if (selectedCategory === "All") return items;
-    return items.filter((i) => i.category === selectedCategory);
+    const list =
+      selectedCategory === "All"
+        ? items
+        : items.filter((i) => i.category === selectedCategory);
+    return list.slice(0, 12);
   }, [items, selectedCategory]);
 
   return (
     <section
       id="product-shoot"
-      className="relative border-t border-[#C9A44C]/15 bg-[#0B0B0B] py-24 xl:pl-56"
+      className="relative border-t border-[#C9A44C]/15 bg-[#0B0B0B] py-24 xl:pl-60"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <motion.div
@@ -50,19 +59,24 @@ export function ProductSection({
               <span>01 • Fashion & Commercial Studio</span>
             </div>
             <h2 className="font-serif text-4xl font-bold tracking-wide text-[#F5F2EA] sm:text-5xl lg:text-6xl">
-              PRODUCT PHOTOGRAPHY
+              {content.product_title || "PRODUCT SHOOT"}
             </h2>
             <p className="mt-2 font-serif text-xl italic text-[#E8D6A3] sm:text-2xl">
-              Visual Stories That Make Brands Stand Out.
+              {content.product_subtitle}
             </p>
+            {content.product_description && (
+              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#F5F2EA]/70 sm:text-sm">
+                {content.product_description}
+              </p>
+            )}
           </div>
 
           <button
             type="button"
             onClick={() => onBookService("Product Shoot")}
-            className="self-start rounded-full border border-[#C9A44C]/55 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#E8D6A3] transition hover:bg-[#C9A44C] hover:text-[#0B0B0B] md:self-auto"
+            className="self-start rounded-full bg-gradient-to-r from-[#C9A44C] to-[#E8D6A3] px-7 py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#0B0B0B] shadow-[0_0_24px_rgba(201,164,76,0.3)] transition hover:scale-[1.03] md:self-auto"
           >
-            Book Brand Shoot
+            Book a Product Shoot
           </button>
         </motion.div>
 
@@ -84,15 +98,15 @@ export function ProductSection({
           ))}
         </div>
 
-        {/* Editorial Masonry Grid */}
-        <div className="columns-1 gap-5 space-y-5 sm:columns-2 lg:columns-3">
+        {/* Editorial Gallery with Large Spacing */}
+        <div className="columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3">
           {filtered.map((item, idx) => (
             <motion.article
               key={item.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
               viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.5, delay: Math.min(idx * 0.05, 0.25) }}
+              transition={{ duration: 0.55, delay: Math.min(idx * 0.05, 0.25) }}
               onClick={() => setLightboxIndex(idx)}
               className="gold-border-glow group relative cursor-pointer break-inside-avoid overflow-hidden rounded-2xl bg-[#171717]"
             >
@@ -107,7 +121,7 @@ export function ProductSection({
                 <div className="absolute right-3 top-3 rounded-full border border-[#C9A44C]/45 bg-black/60 p-2 text-[#E8D6A3] opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
                   <Expand className="h-4 w-4" />
                 </div>
-                <div className="absolute inset-x-0 bottom-0 p-4">
+                <div className="absolute inset-x-0 bottom-0 p-5">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C9A44C]">
                     {item.category}
                   </span>

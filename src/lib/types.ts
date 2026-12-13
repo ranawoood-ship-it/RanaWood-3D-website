@@ -2,12 +2,18 @@ export type PortfolioSection =
   | "product"
   | "wedding"
   | "pre_wedding"
+  | "social"
   | "filmmaking"
   | "events";
 
 export type MediaType = "photo" | "video" | "youtube" | "instagram_reel";
 
-export type BookingStatus = "new" | "pending" | "confirmed" | "rejected";
+export type BookingStatus =
+  | "new"
+  | "contacted"
+  | "confirmed"
+  | "completed"
+  | "cancelled";
 
 export type FeedbackStatus = "pending" | "approved" | "rejected";
 
@@ -19,6 +25,31 @@ export interface CustomPackage {
   subtitle: string;
   deliverables: string[];
   highlight: string;
+}
+
+export interface SectionContentConfig {
+  product_title: string;
+  product_subtitle: string;
+  product_description: string;
+  wedding_title: string;
+  wedding_subtitle: string;
+  prewedding_title: string;
+  prewedding_subtitle: string;
+  social_title: string;
+  social_subtitle: string;
+  social_cta_heading: string;
+  social_cta_button: string;
+  filmmaking_title: string;
+  filmmaking_subtitle: string;
+  events_title: string;
+  events_subtitle: string;
+}
+
+export interface ThemeSettings {
+  accent_color: string;
+  enable_3d: boolean;
+  enable_particles: boolean;
+  default_reduced_motion: boolean;
 }
 
 export interface SiteSettings {
@@ -48,6 +79,8 @@ export interface SiteSettings {
   pricing_subtitle: string;
   promotional_offer: string;
   custom_packages: CustomPackage[];
+  section_content: SectionContentConfig;
+  theme_settings: ThemeSettings;
   seo_title: string;
   seo_description: string;
   ga_measurement_id: string;
@@ -127,6 +160,7 @@ export interface FeedbackItem {
   rating: number;
   service_category: string;
   message: string;
+  client_photo_url: string;
   status: FeedbackStatus;
   featured: boolean;
   created_at: string;
@@ -150,13 +184,15 @@ export interface AdminUserPublic {
   username: string;
   email: string;
   role: AdminRole;
+  created_at?: string;
 }
 
 export interface DashboardStats {
   totalBookings: number;
   newBookings: number;
-  pendingBookings: number;
+  contactedBookings: number;
   confirmedBookings: number;
+  completedBookings: number;
   totalFeedback: number;
   approvedFeedback: number;
   totalPortfolioImages: number;

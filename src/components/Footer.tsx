@@ -18,7 +18,7 @@ export function Footer({ settings }: FooterProps) {
   const founderInstagramUrl = `https://www.instagram.com/${founderInstagramHandle}/`;
 
   return (
-    <footer className="border-t border-[#C9A44C]/30 bg-[#0B0B0B] pb-10 pt-16 xl:pl-56">
+    <footer className="border-t border-[#C9A44C]/30 bg-[#0B0B0B] pb-10 pt-16 xl:pl-60">
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <div className="grid grid-cols-1 gap-10 border-b border-[#C9A44C]/20 pb-12 lg:grid-cols-12">
           {/* Brand Summary */}
