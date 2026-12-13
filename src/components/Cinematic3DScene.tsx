@@ -26,7 +26,7 @@ class WebGLErrorBoundary extends Component<
 
   render() {
     if (this.state.hasError) return this.props.fallback;
-    return this.props.fallback ? this.props.children : null;
+    return this.props.children;
   }
 }
 
